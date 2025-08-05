@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Screening Results</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for Icons -->
+    <script src="https://kit.fontawesome.com/a076d05399.js"></script>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        /* Custom CSS for Animations */
+        .fadeIn { animation: fadeIn 1s ease-in-out; }
+        @keyframes fadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        /* Button Hover Effects */
+        .hover-btn:hover {
+            transform: scale(1.05);
+            background-color: #4CAF50;
+            transition: transform 0.3s ease, background-color 0.3s ease;
+        }
+        
+        /* Customize Icon in Checkboxes */
+        .check-icon {
+            width: 22px;
+            height: 22px;
+            margin-right: 12px;
+        }
+        
+        /* Success/Failure Message Fade In */
+        .status-msg { transition: opacity 0.3s ease; }
+        .success-status { color: #28a745; font-weight: 600; }
+        .error-status { color: #dc3545; font-weight: 600; }
+    </style>
+
+</head>
+<body class="bg-gray-100 font-sans leading-relaxed">
+
+    <div class="min-h-screen flex flex-col justify-center items-center p-4">
+        <!-- Main Container -->
+        <div class="bg-white p-8 rounded-3xl shadow-xl w-full md:w-3/4 lg:w-2/3">
+
+            <h1 class="text-4xl font-semibold text-center text-indigo-600 mb-6 animate__animated animate__fadeIn">Resume Screening Results</h1>
+
+            <!-- Selected Candidates Section -->
+            <div class="mb-6">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-check-circle text-green-500 mr-3"></i> Selected Candidates
+                </h2>
+                <ul id="selected_candidates_list" class="list-disc pl-5 space-y-4">
+                    {% for candidate in selected_candidates %}
+                        <li class="flex items-center text-lg text-gray-800">
+                            <input type="checkbox" name="selected_candidates" value="{{ candidate.email }}" class="mr-3 h-5 w-5 text-indigo-600 rounded focus:ring-indigo-600 focus:ring-2">
+                            <span>{{ candidate.name }} - <a href="mailto:{{ candidate.email }}" class="text-blue-600 hover:underline">{{ candidate.email }}</a></span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <!-- Not Selected Candidates Section -->
+            <div class="mb-6">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-times-circle text-red-500 mr-3"></i> Not Selected Candidates
+                </h2>
+                <ul class="list-disc pl-5 space-y-4">
+                    {% for candidate in not_selected_candidates %}
+                        <li class="text-lg text-gray-700">{{ candidate.name }} - <a href="mailto:{{ candidate.email }}" class="text-blue-600 hover:underline">{{ candidate.email }}</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <!-- Action Button to Send Emails -->
+            <div class="text-center mt-8">
+                <button id="send_emails_btn" class="w-full py-3 bg-indigo-600 text-white font-semibold text-lg rounded-lg hover-btn focus:ring-4 focus:ring-indigo-500 transform transition duration-300">
+                    <i class="fas fa-paper-plane mr-2"></i> Send Emails to Selected Candidates
+                </button>
+            </div>
+
+            <!-- Status Message -->
+            <div id="email_status" class="mt-6 text-center text-lg opacity-0"></div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            $('#send_emails_btn').click(function() {
+                var selectedCandidates = [];
+                $('input[name="selected_candidates"]:checked').each(function() {
+                    selectedCandidates.push($(this).val());
+                });
+
+                // Ensure at least one candidate is selected
+                if (selectedCandidates.length === 0) {
+                    $('#email_status').text('Please select at least one candidate.')
+                        .removeClass('success-status error-status')
+                        .addClass('error-status')
+                        .css('opacity', 1);
+                    return;
+                }
+
+                var companyName = "{{ session['company_name'] }}";  // Company name from session
+
+                $.ajax({
+                    url: '/process',
+                    method: 'GET',
+                    data: {
+                        send_emails: true,
+                        selected_candidates: selectedCandidates,
+                        company_name: companyName
+                    },
+                    success: function(response) {
+                        if (response.status === 'success') {
+                            $('#email_status').text(response.message)
+                                .removeClass('error-status')
+                                .addClass('success-status')
+                                .css('opacity', 1);
+                        } else {
+                            $('#email_status').text(response.message)
+                                .removeClass('success-status')
+                                .addClass('error-status')
+                                .css('opacity', 1);
+                        }
+                    },
+                    error: function() {
+                        $('#email_status').text('An error occurred while sending the emails.')
+                            .removeClass('success-status')
+                            .addClass('error-status')
+                            .css('opacity', 1);
+                    }
+                });
+            });
+        });
+    </script>
+
+</body>
+</html>
